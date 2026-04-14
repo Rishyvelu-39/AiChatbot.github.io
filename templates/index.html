@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Chatbot</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #343541;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        header {
+            padding: 15px;
+            background: #202123;
+            text-align: center;
+            font-size: 18px;
+        }
+
+        #chatbox {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+        }
+
+        .message {
+            max-width: 70%;
+            padding: 10px 15px;
+            margin: 10px;
+            border-radius: 10px;
+            line-height: 1.4;
+        }
+
+        .user {
+            background: #0b93f6;
+            align-self: flex-end;
+        }
+
+        .bot {
+            background: #444654;
+            align-self: flex-start;
+        }
+
+        #inputArea {
+            display: flex;
+            padding: 10px;
+            background: #202123;
+        }
+
+        input {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            outline: none;
+            border-radius: 5px;
+        }
+
+        button {
+            margin-left: 10px;
+            padding: 10px 15px;
+            border: none;
+            background: #19c37d;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<header>🤖 My AI Chatbot</header>
+
+<div id="chatbox"></div>
+
+<div id="inputArea">
+    <input type="text" id="message" placeholder="Type your message..." />
+    <button onclick="sendMessage()">Send</button>
+</div>
+
+<script>
+let chatbox = document.getElementById("chatbox");
+
+// 🔹 Load stored messages
+window.onload = () => {
+    let saved = JSON.parse(localStorage.getItem("chatHistory")) || [];
+    saved.forEach(msg => addMessage(msg.text, msg.type));
+};
+
+// 🔹 Save messages
+function saveMessage(text, type) {
+    let history = JSON.parse(localStorage.getItem("chatHistory")) || [];
+    history.push({ text, type });
+    localStorage.setItem("chatHistory", JSON.stringify(history));
+}
+
+// 🔹 Add message to UI
+function addMessage(text, type) {
+    let div = document.createElement("div");
+    div.classList.add("message", type);
+    div.innerText = text;
+    chatbox.appendChild(div);
+    chatbox.scrollTop = chatbox.scrollHeight;
+}
+
+// 🔹 Send message
+async function sendMessage() {
+    let input = document.getElementById("message");
+    let message = input.value.trim();
+
+    if (!message) return;
+
+    addMessage(message, "user");
+    saveMessage(message, "user");
+
+    input.value = "";
+
+    let response = await fetch("/chat", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ message })
+    });
+
+    let data = await response.json();
+
+    addMessage(data.reply, "bot");
+    saveMessage(data.reply, "bot");
+}
+
+// 🔹 Enter key support
+document.getElementById("message").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") sendMessage();
+});
+</script>
+
+</body>
+</html>
